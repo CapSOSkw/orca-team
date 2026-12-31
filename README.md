@@ -1,5 +1,7 @@
 # Agent Team · AT-1 搭建向导
 
+[![View Interactive Architecture](./assets/view-architecture.svg)](https://capsoskw.github.io/orca-team/)
+
 **读者是刚接到搭建任务的 Orca Bot。** 你就是 Manager。本文本身含安装材料，可单独转交。适配 Windows 本机、PowerShell 7、Python 3.11+、Orca、Codex 和 Antigravity CLI（agy）。不依赖另一位 Bot 的目录、记忆、HTML 或旧工作区。
 
 > 目标是让用户在开工前把关键取舍说清，执行中尽少被打断，交付时拿到可使用的成果与证据。PM 控制拆分和验证成本。满足标准即停。
