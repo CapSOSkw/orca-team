@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="通用 Agent Team 用户图解。通过一次导出功能变更，了解角色、调度、验收与证据复用。">
+<title>Agent Team ｜ 一项任务如何交付</title>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--background,#fbfbf8);color:var(--foreground,#172e38);font:15px/1.7 var(--font-sans,system-ui),"Microsoft YaHei","PingFang SC",sans-serif}
+main{--paper:var(--background,#fbfbf8);--ink:var(--foreground,#172e38);--faint:var(--muted-foreground,#536972);--rule:var(--border,#d5dfe0);--blue:var(--chart-1,#2460bd);--sea:var(--chart-2,#00866e);--purple:var(--chart-3,#7750b2);--gold:var(--chart-4,#bd6711);--red:var(--chart-5,#be4851);--radiusLocal:var(--radius,14px);--wire:color-mix(in srgb,var(--ink) 37%,var(--paper));--mono:var(--font-mono,"Cascadia Mono"),Consolas,monospace;max-width:1096px;margin-inline:auto;padding:0 clamp(16px,4.5vw,50px) 36px;overflow-wrap:anywhere}
+h1,h2,h3,p,dd,dl,ol,figure,ul{margin:0}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--ring,#3282db);outline-offset:3px}
+.top,.row,.chapter,.index,.cap,.tag,.titlebar{display:flex;align-items:center;gap:10px}
+.top,.row,.titlebar{justify-content:space-between}
+.top{padding:19px 0 15px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.wordmark{display:flex;align-items:center;gap:10px;font-weight:720;letter-spacing:-.025em;font-size:18px}
+.logo{width:35px;height:30px;color:var(--sea)}
+small,.small,figcaption,.desc{font-size:13px;color:var(--faint)}
+.mono,.num,.eyebrow{font:600 12px/1.5 var(--mono);letter-spacing:.06em}
+.mono{font-weight:500;color:var(--faint)}
+.intro{padding:clamp(26px,4vw,42px) 0 22px}
+h1{font-size:clamp(29px,4.6vw,48px);line-height:1.24;letter-spacing:-.048em}
+h1 span{color:color-mix(in srgb,var(--sea) 75%,var(--ink))}
+.intro p{max-width:740px;color:var(--faint);margin-top:14px;font-size:clamp(14px,2.2vw,17px)}
+.index{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0 0 10px}
+.index a{border-top:2px solid var(--rule);font-size:14px;font-weight:600;padding-top:8px}
+.index .num{display:block;letter-spacing:0;font-size:11px;color:var(--faint)}
+.index a:hover{border-color:var(--sea)}
+section{padding:32px 0 36px;border-bottom:1px solid var(--rule);break-inside:auto}
+.chapter{align-items:baseline;margin-bottom:8px;gap:13px}
+.chapter .num{font-size:15px;color:color-mix(in srgb,var(--sea) 82%,var(--ink));font-weight:700}
+h2{font-size:clamp(21px,3.3vw,29px);letter-spacing:-.03em;line-height:1.34}
+h3{font-size:16px;line-height:1.45;letter-spacing:-.012em}
+.lede{color:var(--faint);max-width:760px;font-size:14px;margin-bottom:22px}
+.frame{border:1px solid var(--rule);background:var(--card,#fff);color:var(--card-foreground,#172e38);padding:clamp(16px,3.4vw,30px);border-radius:var(--radiusLocal)}
+.cap{flex-wrap:wrap;margin-bottom:14px;justify-content:space-between}
+.tag{font-size:12px;color:var(--faint);gap:6px}
+.dot,.pin{display:inline-block;width:9px;height:9px;background:var(--tone,var(--blue));border-radius:50%;flex:none}
+.user{--tone:var(--ink)}.manager{--tone:var(--blue)}.pm{--tone:var(--sea)}.tester{--tone:var(--purple)}.op{--tone:var(--gold)}.worker{--tone:var(--sea)}.bad{--tone:var(--red)}
+.org{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);gap:clamp(18px,3.2vw,40px);align-items:center}
+.orgTree{display:flex;flex-direction:column;align-items:center}
+.person{border:1px solid color-mix(in srgb,var(--tone) 34%,var(--rule));border-radius:var(--radiusLocal);background:color-mix(in srgb,var(--tone) 5%,var(--paper));padding:16px;text-align:left;color:var(--ink);width:76%;min-width:0;line-height:1.38}
+.person .name{display:flex;gap:8px;align-items:center;font-weight:720;font-size:15px}
+.person small{display:block;padding-top:4px;font-size:13px}
+.joint{line-height:25px;display:flex;gap:6px;align-items:center;font-size:12px;color:var(--faint)}
+.joint b{font-size:17px;color:var(--wire)}
+.branches{width:100%;display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;margin-top:26px}
+.branches:before{position:absolute;content:"";left:50%;top:-26px;height:13px;border-left:1.5px solid var(--wire)}
+.branches:after{position:absolute;content:"";left:calc(25% - 2.5px);right:calc(25% - 2.5px);top:-13px;height:13px;border:1.5px solid var(--wire);border-bottom:0;border-radius:6px 6px 0 0}
+.branches .person{width:100%}
+.ruling{display:grid;gap:14px}
+.ruling p{font-size:13px;color:var(--faint);margin-top:3px}
+.ruling .person{width:100%;border-style:dashed}
+.one{border-top:1px solid var(--rule);padding-top:12px}
+.note{border-left:3px solid var(--tone,var(--sea));padding-left:13px;font-size:14px;margin-top:16px}
+.note span{color:var(--faint)}
+.rules{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:13px;margin:16px 0 0}
+.rules span{color:var(--faint)}
+.rules i{font-style:normal;color:var(--wire)}
+button{font:inherit;cursor:pointer}
+.switch[hidden]{display:none}.switch{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--rule);gap:4px;margin:6px 0 18px}
+.switch button{flex:1;font-size:14px;font-weight:580;color:var(--faint);border:none;border-bottom:3px solid transparent;margin-bottom:-1px;background:transparent;padding:10px 3px}
+.switch button:hover{background:var(--accent,#edf3f1);color:var(--accent-foreground,#173e38);border-radius:var(--radiusLocal) var(--radiusLocal) 0 0}
+.switch button[aria-pressed=true]{color:var(--ink);border-color:var(--sea);font-weight:720}
+.js [data-path][hidden]{display:none}
+.route-title{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:700;margin:12px 0 6px}
+.route-title .dot{border-radius:2px}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:14px;list-style:none;padding:0}
+.flow li,.taskbox{border-top:3px solid var(--tone,var(--sea));padding:10px 0 0;position:relative}
+.flow li:not(:last-child):after{content:"→";color:var(--wire);position:absolute;top:3px;right:-18px}
+.flow b,.taskbox b{display:block;font-size:14px}
+.flow p,.taskbox p{font-size:13px;color:var(--faint);margin-top:3px}
+.strip{display:flex;justify-content:space-between;align-items:baseline;gap:14px;border-bottom:1px solid var(--rule);padding:12px 0}
+.strip:first-child{padding-top:0}
+.strip span{font-size:13px;color:var(--faint);text-align:right}
+.strip b{font-size:14px;white-space:nowrap}
+.flowboard{margin-top:20px;display:grid;grid-template-columns:1fr 30px 1.25fr 30px 1fr 30px 1fr;align-items:center}
+.pair{display:grid;gap:17px;padding-inline:6px}
+.join{font-size:18px;text-align:center;color:var(--wire)}
+.flowboard .taskbox{margin:0 2px}
+[data-path]{padding-bottom:2px}
+.split-info{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:25px;align-items:center}
+.sequence{list-style:none;counter-reset:stage;padding:0;margin-top:12px}
+.sequence>li{position:relative;padding:0 0 15px 30px;counter-increment:stage}
+.sequence>li:last-child{padding-bottom:0}
+.sequence>li:before{content:counter(stage);font:650 12px/20px var(--mono);position:absolute;top:2px;left:0;width:19px;height:19px;text-align:center;border-radius:50%;border:1px solid var(--tone,var(--sea))}
+.sequence>li:not(:last-child):after{content:"";position:absolute;top:25px;left:10px;bottom:0;border-left:1px solid var(--rule)}
+.sequence p{font-size:13px;color:var(--faint)}
+.sequence b{font-size:14px}
+table{font-size:13px;width:100%;border-collapse:collapse;table-layout:fixed}
+td,th{text-align:left;padding:13px 6px;border-bottom:1px solid var(--rule);vertical-align:middle}
+th{font-weight:600;color:var(--faint)}
+td:first-child{font-weight:610}
+td .pin{margin-right:6px;width:8px;height:8px}
+table th:first-child,table td:first-child{padding-left:0}
+.matrix td:not(:first-child),.matrix th:not(:first-child){text-align:center}
+.matrix th:first-child{width:32%}
+.matrix td{font-size:13px}
+figure figcaption{margin-top:12px}
+.minor{color:var(--faint);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px}
+.rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding-left:0;list-style:none}
+.rail li{position:relative;padding:26px 14px 0 0}
+.rail li:before{content:"";position:absolute;top:8px;left:0;right:0;border-top:2px solid var(--rule)}
+.rail li:last-child:before{display:none}
+.rail li:after{content:"";position:absolute;top:3px;left:0;width:8px;height:8px;background:var(--paper);border:2px solid var(--tone,var(--sea));border-radius:50%}
+.rail h3{font-size:14px;margin-bottom:4px}
+.rail p{font-size:13px;color:var(--faint)}
+.gap{margin-top:24px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+code{font: .92em/1.55 var(--mono);overflow-wrap:anywhere}
+.two h3{margin-bottom:8px}
+.paperline{border-top:1px solid var(--rule);padding:11px 0}
+.paperline p{font-size:13px;color:var(--faint);margin-top:4px}
+.paperline b{font-size:14px}
+.bars{margin:16px 0}
+.bar{display:grid;grid-template-columns:50px minmax(0,1fr) 65px;gap:8px;align-items:center;font-size:12px;margin-top:10px}
+.track{display:block;height:13px;background:color-mix(in srgb,var(--rule) 55%,transparent);border-radius:3px}
+.track i{height:100%;display:block;background:var(--tone,var(--blue));border-radius:3px}
+.bar strong{font:600 14px/1.2 var(--mono);text-align:right}
+.findings th:first-child{width:22%}
+.findings th:nth-child(2){width:35%}
+.foot{display:flex;gap:14px;justify-content:space-between;padding-top:20px;align-items:baseline;font-size:12px;color:var(--faint)}
+.foot a{white-space:nowrap}
+@media(max-width:775px){
+ .org,.split-info,.two{grid-template-columns:minmax(0,1fr);gap:22px}
+ .orgTree{margin:auto;width:min(100%,510px)}
+ .ruling{gap:10px}
+ .person{width:86%}
+ .flowboard{grid-template-columns:1fr;gap:0}
+ .pair{grid-template-columns:1fr 1fr;padding:0;gap:12px}
+ .join{transform:rotate(90deg);width:25px;justify-self:center}
+ .flowboard .taskbox{margin:0}
+ .flowboard .taskbox p{margin-top:0}
+}
+@media(max-width:555px){
+ .flow,.rail{grid-template-columns:1fr;gap:0}
+ .flow li{border:0;border-left:2px solid var(--tone,var(--sea));margin-bottom:12px;padding:1px 0 0 12px}
+ .flow li:not(:last-child):after{display:none}
+ .rail li{padding:0 0 16px 24px}
+ .rail li:last-child{padding-bottom:0}
+ .rail li:before{top:9px;left:5px;height:100%;border-left:2px solid var(--rule);border-top:0}
+ .rail li:after{top:6px}
+ .frame{padding:16px}
+ .intro{padding-top:26px}
+ .index a{font-size:12px}
+ .index{gap:4px}
+ .switch button{font-size:13px;min-width:28%}
+ .ruling .person,.orgTree>.person{width:100%}
+ .person .name{font-size:14px;gap:6px}
+ .person small{font-size:12px}
+ .branches .person{padding:16px}
+ .strip{flex-direction:column;gap:2px}
+ .strip span{text-align:left}
+ .findings,.findings tbody,.findings tr,.findings td{display:block;width:100%}
+ .findings thead{position:absolute;width:1px;height:1px;overflow:hidden}
+ .findings tr{padding:12px 0;border-bottom:1px solid var(--rule)}
+ .findings td{padding:0;border:0}
+ .findings td:first-child{font-size:14px}
+ .findings td+td{margin-top:4px}
+ .matrix th,.matrix td{padding:11px 2px;font-size:12px}
+ .matrix .pin{display:none}
+ .foot{align-items:flex-start}
+}
+@media print{
+ @page{size:A4;margin:14mm}
+ html{scroll-padding-top:0}
+ main{padding:0;max-width:none}
+ .top{padding-top:0}
+ body{font-size:13px}
+ .intro{padding:16px 0 10px}
+ .index,.switch,.foot a{display:none}
+ section{padding-top:12px;padding-bottom:10px;border:0}
+ section+section{break-before:page}
+ section#records{break-before:auto}
+ .org,.split-info,.two{grid-template-columns:1fr 1fr}
+ .flowboard{grid-template-columns:1fr 28px 1.2fr 28px 1fr 28px 1fr}
+ .join{transform:none}
+ .pair{grid-template-columns:1fr}
+ .frame,figure,tr,.paperline,.route-title,.sequence li,.rail,section#records{break-inside:avoid}
+ .frame{padding:16px}
+ .js [data-path][hidden],[data-path]{display:block!important;margin-top:16px}
+ .person{padding:16px}
+ h1{font-size:31px}
+ h2{font-size:22px}
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main id="top">
+<header class="top">
+<div class="wordmark">
+<svg class="logo" viewBox="0 0 40 32" aria-hidden="true"><path d="M6 16H15L23 5H34M15 16L23 27H34" stroke="currentColor" stroke-width="2.6" fill="none"/><g fill="currentColor"><circle cx="6" cy="16" r="5"/><circle cx="33" cy="5" r="4.5"/><circle cx="33" cy="27" r="4.5"/></g></svg>
+Agent Team</div>
+<span class="mono">架构图解 &nbsp; / &nbsp; 2026.12.31</span>
+</header>
+<div class="intro"><h1>从一句需求，到<span>可以验收的结果</span></h1>
+<p>用户和 Manager 说清目标、约束与交付标准。PM 安排谁来做、测到哪里。已有证据够用就交付，只有影响结果的新问题才值得继续投入。</p></div>
+<nav class="index" aria-label="章节"><a href="#team"><span class="num">01</span>角色分工</a><a href="#paths"><span class="num">02</span>任务路线</a><a href="#checks"><span class="num">03</span>验收返工</a><a href="#records"><span class="num">04</span>记录交接</a><a href="#runtime"><span class="num">05</span>实测结论</a></nav>
+<section id="team">
+<div class="chapter"><span class="num">01</span><h2>谁来决定，谁来执行</h2></div>
+<p class="lede">团队有六个角色。只有 Manager 和 PM 可以自主派单。用户始终有一个沟通入口。</p>
+<figure class="frame">
+<div class="org">
+<div class="orgTree">
+<div class="person user"><div class="name"><i class="dot"></i>用户</div><small>提目标，定取舍，确认交付和操作授权。</small></div>
+<div class="joint"><b>↕</b>澄清需求 · 汇报结果</div>
+<div class="person manager"><div class="name"><i class="dot"></i>Manager · 总管</div><small>由 Orca Bot 担任。整理需求，选择执行方式。</small></div>
+<div class="joint"><b>↕</b>交接任务 · 汇总证据</div>
+<div class="person pm"><div class="name"><i class="dot"></i>PM · 项目负责人</div><small>决定拆分、测试范围、返工与停止条件。</small></div>
+<div class="branches">
+<div class="person worker"><div class="name"><i class="dot"></i>Worker</div><small>决定实现细节，按约定验证，交回成果。</small></div>
+<div class="person tester"><div class="name"><i class="dot"></i>Tester</div><small>验收集成结果，向 PM 说明未通过项。</small></div></div>
+</div>
+<div class="ruling">
+<div><h3>小任务可以走短路程</h3><p>简单问答直接回答。没有 PM 时，Manager 兼任 PM，可直接做，也可交给一个执行者。</p></div>
+<div class="one"><h3>变更要找到有权决定的人</h3><p>实现方式由 Worker 选择。调整分工或验证范围找 PM。目标变化、扩展范围和重要取舍交给用户。</p></div>
+<div class="person op"><div class="name"><i class="dot"></i>Operator · 操作员</div><small>由 Manager 或 PM 按授权指派。可准备测试构建。正式合并、上传、发布或删除前，核对用户批准的对象、版本和范围。执行后返回回执。</small></div>
+</div></div>
+<figcaption>连线代表派单与回报。Operator 按需参与，验收通过本身不会授予正式操作权限。</figcaption>
+</figure>
+<div class="rules"><b>团队内部优先级</b><span>用户要求</span><i>›</i><span>团队规则</span><i>›</i><span>职位权限</span><i>›</i><span>本次派单</span><i>›</i><span>技能默认流程</span></div>
+</section><section id="paths">
+<div class="chapter"><span class="num">02</span><h2>同一个导出功能，三条任务路线</h2></div>
+<p class="lede">示例项目要导出订单。切换下面的场景，看看任务变大或目标改变时，团队怎样调整。</p>
+<div class="frame">
+<div class="strip"><b>用户想得到什么</b><span>按所选日期导出订单，表格能直接打开，原有筛选行为不变。</span></div>
+<div class="strip"><b>提前约定边界</b><span>取消选择、空结果和跨日订单怎么处理？是否只交测试版？</span></div>
+<div class="strip"><b>交付与停止条件</b><span>交付测试版、样例和验收结论。满足确认过的条件后停止，不顺手加新功能。</span></div>
+<div class="switch" aria-label="切换示例场景" hidden>
+<button type="button" data-choice="small" aria-controls="small" aria-pressed="false">只改文案</button>
+<button type="button" data-choice="build" aria-controls="build" aria-pressed="true">并行开发</button>
+<button type="button" data-choice="change" aria-controls="change" aria-pressed="false">中途变更</button>
+</div>
+<div aria-live="polite">
+<div id="small" data-path>
+<div class="route-title manager"><span class="dot"></span>把按钮从「下载」改成「导出订单」</div>
+<ol class="flow"><li class="user"><b>用户</b><p>确认文案和位置。</p></li><li class="manager"><b>Manager</b><p>限定只改标签，直派一人。</p></li><li class="worker"><b>Worker</b><p>回传变更与显示效果。</p></li><li class="manager"><b>Manager</b><p>据约定验收、交付。</p></li></ol>
+<p class="note">文案和位置都符合要求即可结束。没有理由重新测试整套订单计算。</p>
+</div>
+<div id="build" data-path>
+<div class="route-title pm"><span class="dot"></span>用户确认新增按日期导出的能力</div>
+<p class="minor">Manager 确认需求后交给 PM。两块工作共用一个约定好的数据接口，分别在独立工作区完成。</p>
+<div class="flowboard">
+<div class="taskbox pm"><b>PM 定接口</b><p>输入、日期边界、空结果行为。</p></div><span class="join" aria-hidden="true">→</span>
+<div class="pair"><div class="taskbox worker"><b>Worker A</b><p>日期筛选和导出数据。</p></div><div class="taskbox worker"><b>Worker B</b><p>导出按钮和空结果提示。</p></div></div><span class="join" aria-hidden="true">→</span>
+<div class="taskbox tester"><b>Tester 验收</b><p>对同一集成版本核对实际文件与界面。</p></div><span class="join" aria-hidden="true">→</span>
+<div class="taskbox manager"><b>PM → Manager</b><p>汇总证据，交给用户确认。</p></div>
+</div>
+<p class="note">两个模块若要改同一处代码，PM 先明确唯一负责人或先后顺序。并行的前提是互不覆盖。</p>
+</div>
+<div id="change" data-path>
+<div class="route-title op"><span class="dot"></span>开发中，用户要求把结束日期当天也算进去</div>
+<ol class="flow">
+<li class="manager"><b>Manager 确认</b><p>按业务时区，包含结束日全天。</p></li><li class="pm"><b>PM 标影响</b><p>更新日期验收项，暂停旧边界实现。</p></li><li class="worker"><b>同步执行方</b><p>A 改筛选。B 的空结果提示可继续。</p></li><li class="tester"><b>Tester 验新版</b><p>核对结束日最后一单与次日首单。</p></li></ol>
+<p class="note op">变更写入共享记录，旧结论只在条件仍相同的部分复用。发现漏单时，按下一节处理。</p>
+</div>
+</div>
+</div>
+</section>
+<section id="checks">
+<div class="chapter"><span class="num">03</span><h2>失败一项，应该重测多少</h2></div>
+<p class="lede">接上例。验收版 A 漏掉了结束日最后一单。PM 把错误交回负责日期筛选的 Worker，并指定修复版 B 的复验范围。</p>
+<div class="split-info">
+<figure class="frame">
+<div class="cap"><h3>证据复用表</h3><span class="mono">示例 A → B</span></div>
+<table class="matrix"><thead><tr><th>验收项</th><th>版本 A</th><th>版本 B</th></tr></thead>
+<tbody>
+<tr><td>结束日订单</td><td class="bad"><i class="pin"></i>漏单</td><td class="worker"><i class="pin"></i>复验通过</td></tr>
+<tr><td>次日订单</td><td class="worker"><i class="pin"></i>已排除</td><td class="worker"><i class="pin"></i>复验通过</td></tr>
+<tr><td>空结果提示</td><td class="worker"><i class="pin"></i>通过</td><td class="manager"><i class="pin"></i>复用</td></tr>
+<tr><td>文件内容</td><td class="bad"><i class="pin"></i>缺一行</td><td class="worker"><i class="pin"></i>复验通过</td></tr>
+</tbody></table>
+<figcaption>示例假设空结果组件及其输入契约没有变化。次日排除曾经通过，但与修改的边界逻辑相关，仍需复验。</figcaption>
+</figure>
+<div>
+<h3>返工与停止条件</h3>
+<ol class="sequence">
+<li class="tester"><b>Tester 给出可复现的差异</b><p>附测试版本、输入、预期、实际结果和证据位置。</p></li>
+<li><b>PM 定向返工</b><p>限定修改范围与复验项。到达重试上限仍未解决时，停止重复尝试，重新判断方案。</p></li>
+<li><b>PM 绑定交付版本</b><p>证据充分就收尾。新风险只有影响验收结论才值得加测。</p></li>
+<li class="op"><b>Operator 核对批准的版本</b><p>用户确认的是 B，待操作的却是 C，就先暂停。PM 判断差异，授权不覆盖时重新确认。</p></li>
+</ol></div>
+</div>
+<p class="note">测试构建、验收结论、用户授权、操作回执是四件不同的事。用户只要测试版时，交付测试版即可结束。</p>
+</section>
+<section id="records">
+<div class="chapter"><span class="num">04</span><h2>换人或中断后，团队怎么接着做</h2></div>
+<p class="lede">每项任务由 Manager 或 PM 维护一份 <code>receipts/</code> 记录。Worker 只回报一次，无需把同样的内容再抄一遍。</p>
+<figure class="frame">
+<ol class="rail">
+<li class="manager"><h3>派单前 · 查</h3><p>先看已有负责人、进行中的任务和可用证据。</p></li>
+<li class="worker"><h3>派单时 · 记</h3><p>登记范围、负责人和进行中状态，收到回执后关联实际派单。</p></li>
+<li class="tester"><h3>回报时 · 补</h3><p>维护人判断是否更新版本、进度、结论和证据。</p></li>
+<li class="op"><h3>结束后 · 保留</h3><p>记录结束时间。超过 30 天再清理临时记录。保留正式交付物。</p></li>
+</ol>
+<figcaption>暂停和受阻的任务仍保留。恢复前先核对原执行者是否还在运行，以及哪些操作已经生效。</figcaption>
+</figure>
+<div class="two gap">
+<div class="paperline"><h3>交给下一个 Agent</h3><p>派单人先提炼目标、最新决定、允许的操作、必要技能、可用证据和停止条件。子 Agent 独立开始，避免复制整段父对话。</p></div>
+<div class="paperline"><h3>收到执行者的回报</h3><p>应能找到成果版本、验证依据和剩余风险。Manager 给用户保留影响交付的结论，细节通过记录追溯。</p></div>
+</div>
+</section>
+<section id="runtime">
+<div class="chapter"><span class="num">05</span><h2>工具怎么选，哪些能力已验证</h2></div>
+<p class="lede">下面是参考机 Windows、agy 1.6.6、Codex CLI 0.180.0 的实测。新 Bot 仍需在自己的环境重新检查。</p>
+<div class="frame">
+<div class="strip"><b>Orca · 协调</b><span>跨 CLI、指定职位参数、需要保留会话的任务优先使用。核对实际回执。</span></div>
+<div class="strip"><b>原生子 Agent · 执行</b><span>适合轻量独立工作。宿主能表达所需权限、模型和强度时才选用。</span></div>
+<div class="strip"><b>pstack · 方法</b><span>默认先读 poteto-mode，再读必要的场景技能。技能不扩张职位权限。</span></div>
+<table class="findings gap"><thead><tr><th>能力</th><th>观测结果</th><th>适用边界</th></tr></thead>
+<tbody>
+<tr><td>自动压缩</td><td>两端低阈值试验都触发了自动压缩。</td><td>完整窗口的 80% 临界点未实测。启动检查由团队补充。</td></tr>
+<tr><td>模型与强度</td><td>Codex 同模型 high → low 成功。agy 继承成功。</td><td>Codex 跨模型未证实。agy 原生只选档位，无法单独指定强度，Flash 在当时的代理返回 404。</td></tr>
+<tr><td>跨 CLI</td><td>Orca 派给另一个 CLI，收回结果，原会话续接成功。</td><td>尚未验证崩溃恢复，也不代表两个 CLI 可以原生互调。</td></tr>
+<tr><td>技能与隔离</td><td>两端各一次样本读取指定技能，未见父会话标记泄漏。</td><td>单次通过，未做长期稳定性评估。任务指令不能代替系统权限控制。</td></tr>
+</tbody></table>
+</div>
+<div class="two gap">
+<figure class="frame">
+<div class="cap"><h3>一次真实的 agy 自动压缩</h3><small>单位 · tokens</small></div>
+<div class="bars" aria-label="自动压缩前为 26,020 tokens，之后为 17,883 tokens">
+<div class="bar"><span>压缩前</span><span class="track"><i style="width:100%"></i></span><strong>26,020</strong></div>
+<div class="bar worker"><span>压缩后</span><span class="track"><i style="width:68.73%"></i></span><strong>17,883</strong></div>
+</div>
+<figcaption>同一小样本，阈值设为 24,000。未设置和 26K 对照均未触发。本次减少 8,137 tokens，不用于推算日常节省比例。</figcaption>
+</figure>
+<div>
+<h3>为什么两端都写 80%，触发时机仍会不同</h3>
+<div class="paperline gap"><b>agy · 按当前模型窗口</b><p><code>AGY_CLI_AUTO_COMPACT_OVERRIDE=80%</code>。旧进程可能需要重新启动才会继承用户变量。</p></div>
+<div class="paperline"><b>Codex · 回合结束时按可用窗口</b><p><code>model_post_turn_compact_threshold_percent = 80</code>。回合内仍有原有压缩策略，不能保证每次恰在 80% 发生。</p></div>
+</div>
+</div>
+<p class="note"><b>判断团队是否搭好</b>，看它能否正确分工、只做约定的验证、复用证据、遇到权限或版本不符时停下，并把结果交到用户手里。</p>
+</section>
+<footer class="foot"><span>Agent Team · AT-1 · 用户图解<br>角色、流程与示例对应同版搭建向导。示例中的订单数据为虚构。</span><a href="#top">回到顶部 ↑</a></footer>
+</main>
+<script>
+(function(){
+var nav=document.querySelector('.switch'),btn=[].slice.call(document.querySelectorAll('[data-choice]')),paths=[].slice.call(document.querySelectorAll('[data-path]'));
+function set(k){btn.forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.choice===k))});paths.forEach(function(p){p.hidden=p.id!==k})}
+btn.forEach(function(x){x.addEventListener('click',function(){set(x.dataset.choice)})});
+document.documentElement.classList.add('js');nav.hidden=false;set('build')
+})();
+</script>
+</body>
+</html>
